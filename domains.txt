@@ -1,0 +1,10 @@
+# One domain per line. Blank lines and # comments are ignored.
+whoisfreaks.com
+github.com
+cloudflare.com
+python.org
+letsencrypt.org
+
+# Useful test hosts - these SHOULD misbehave
+expired.badssl.com
+self-signed.badssl.com

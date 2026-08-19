@@ -1,0 +1,43 @@
+name: SSL Certificate Check
+
+on:
+  schedule:
+    # 08:00 UTC daily. GitHub schedules are always UTC and can lag under load.
+    - cron: '0 8 * * *'
+  workflow_dispatch:        # lets you run it by hand while testing
+
+concurrency:
+  group: ssl-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Check certificates
+        env:
+          WHOISFREAKS_API_KEY: ${{ secrets.WHOISFREAKS_API_KEY }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          python ssl_monitor.py domains.txt \
+            --warn 30 --crit 7 \
+            --slack \
+            --json report.json \
+            --no-colour
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ssl-report
+          path: report.json
+          if-no-files-found: ignore
