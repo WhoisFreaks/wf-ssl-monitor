@@ -1,0 +1,10 @@
+# Deliberately broken hosts, for checking the checker.
+# Never point the scheduled job at this file: it will always exit non-zero.
+#
+#   python ssl_monitor.py domains.test.txt
+#
+# Expect: expired.badssl.com EXPIRED (cert lapsed in 2015).
+# If it comes back OK, something is intercepting your TLS.
+expired.badssl.com
+self-signed.badssl.com
+untrusted-root.badssl.com

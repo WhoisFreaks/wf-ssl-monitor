@@ -162,6 +162,27 @@ class DomainResult:
         scored = [c for c in self.certs if c.days_left is not None]
         return min(scored, key=lambda c: c.days_left) if scored else None
 
+    @property
+    def flags(self) -> list[str]:
+        """
+        Trust problems that a pure expiry check would miss.
+
+        A self-signed cert can have years left and still break every browser,
+        so a healthy expiry date is not the same as a healthy certificate.
+        """
+        notes: list[str] = []
+        leaf = self.leaf
+        if not leaf:
+            return notes
+
+        if leaf.issuer and leaf.common_name and leaf.issuer == leaf.common_name:
+            notes.append("self-signed")
+        elif len(self.certs) == 1 and leaf.chain_order in ("end-user", "unknown"):
+            # No intermediate came back. Either the server serves an incomplete
+            # chain, or chain=true didn't take.
+            notes.append("no-chain")
+        return notes
+
 
 # --------------------------------------------------------------------------
 # API client
@@ -424,7 +445,10 @@ def print_table(results: list[DomainResult], colour: bool) -> None:
         else:
             expires = weakest.not_after.strftime("%Y-%m-%d") if weakest and weakest.not_after else "-"
             days = str(weakest.days_left) if weakest and weakest.days_left is not None else "-"
-            rows.append((r.domain, days, expires, (weakest.issuer if weakest else "-")[:38], r.status))
+            status = r.status
+            if r.flags:
+                status = f"{status} ({', '.join(r.flags)})"
+            rows.append((r.domain, days, expires, (weakest.issuer if weakest else "-")[:38], status))
 
     headers = ("DOMAIN", "DAYS", "EXPIRES", "ISSUER", "STATUS")
     widths = [
@@ -443,7 +467,8 @@ def print_table(results: list[DomainResult], colour: bool) -> None:
             row[3].ljust(widths[3]),
             row[4].ljust(widths[4]),
         ]
-        print(colourise("  ".join(cells), row[4], colour))
+        base_status = row[4].split(" (")[0]
+        print(colourise("  ".join(cells), base_status, colour))
 
 
 def print_chain(result: DomainResult) -> None:
@@ -474,6 +499,7 @@ def write_json(path: str, results: list[DomainResult]) -> None:
             "days_left": weakest.days_left if weakest else None,
             "expires": weakest.not_after.isoformat() if weakest and weakest.not_after else None,
             "issuer": weakest.issuer if weakest else None,
+            "flags": r.flags,
             "chain": [
                 {
                     "chainOrder": c.chain_order,
@@ -495,7 +521,7 @@ def write_json(path: str, results: list[DomainResult]) -> None:
 def write_csv(path: str, results: list[DomainResult]) -> None:
     with open(path, "w", newline="", encoding="utf-8") as fh:
         writer = csv.writer(fh)
-        writer.writerow(["domain", "status", "days_left", "expires", "issuer", "error"])
+        writer.writerow(["domain", "status", "days_left", "expires", "issuer", "flags", "error"])
         for r in results:
             w = r.weakest
             writer.writerow([
@@ -504,6 +530,7 @@ def write_csv(path: str, results: list[DomainResult]) -> None:
                 w.days_left if w else "",
                 w.not_after.strftime("%Y-%m-%d") if w and w.not_after else "",
                 w.issuer if w else "",
+                ";".join(r.flags),
                 r.error or "",
                 ])
 

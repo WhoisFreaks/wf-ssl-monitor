@@ -67,6 +67,18 @@ For cron:
 python check_expiry_stdlib.py github.com expired.badssl.com self-signed.badssl.com
 ```
 
+## Domain lists
+
+`domains.txt` holds hosts that should be healthy. This is what the scheduled job reads, so anything failing there is a real alert.
+
+`domains.test.txt` holds deliberately broken hosts. Never schedule against it; `expired.badssl.com` lapsed in 2015 and will always exit non-zero. Run it by hand to confirm the checker still works:
+
+```bash
+python ssl_monitor.py domains.test.txt
+```
+
+If `expired.badssl.com` comes back OK, something between you and the internet is intercepting TLS and re-signing certificates.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

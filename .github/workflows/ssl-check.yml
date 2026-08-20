@@ -16,6 +16,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify secrets are configured
+        run: |
+          if [ -z "${{ secrets.WHOISFREAKS_API_KEY }}" ]; then
+            echo "::error::WHOISFREAKS_API_KEY is not set. Add it under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          if [ -z "${{ secrets.SLACK_WEBHOOK_URL }}" ]; then
+            echo "::warning::SLACK_WEBHOOK_URL is not set. The run will report to the log only."
+          fi
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

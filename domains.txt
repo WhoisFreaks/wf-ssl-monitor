@@ -1,10 +1,8 @@
-# One domain per line. Blank lines and # comments are ignored.
+# Production hosts. One per line. Blank lines and # comments are ignored.
+# This is the list the scheduled GitHub Actions job reads, so keep it to
+# hosts that SHOULD be healthy. Anything failing here is a real alert.
 whoisfreaks.com
 github.com
 cloudflare.com
 python.org
 letsencrypt.org
-
-# Useful test hosts - these SHOULD misbehave
-expired.badssl.com
-self-signed.badssl.com
